@@ -1,7 +1,7 @@
 services:
   web:
     container_name: caddy-proxy-manager-web
-    image: ghcr.io/caddyproxymanager/web:4.0.0-rc.11
+    image: ghcr.io/caddyproxymanager/web:4.0.0-rc.13
     build:
       context: .
       dockerfile: docker/web/Dockerfile
@@ -237,7 +237,7 @@ services:
   caddy:
     container_name: caddy-proxy-manager-caddy
     # An image you build yourself, with the agent's CADDY_BUILD_MODE=external. See the README.
-    image: ${CADDY_IMAGE:-ghcr.io/caddyproxymanager/caddy:4.0.0-rc.11}
+    image: ${CADDY_IMAGE:-ghcr.io/caddyproxymanager/caddy:4.0.0-rc.13}
     build:
       context: .
       dockerfile: docker/caddy/Dockerfile
@@ -299,7 +299,7 @@ services:
   # validating input. See SECURITY.md.
   docker-socket-proxy:
     container_name: caddy-proxy-manager-docker-proxy
-    image: wollomatic/socket-proxy:1.13.2@sha256:ff95d6ff6c27853005ef85eb8f4ab5923dc3d2f1e055f98fb6aeeaceec3fe848
+    image: wollomatic/socket-proxy:1.14.0@sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045
     restart: unless-stopped
     # Root, since the socket's group differs between hosts: one static binary, no shell, nothing
     # writable, no capability. `user: "65534:<docker group id>"` in an override drops it.
@@ -340,7 +340,7 @@ services:
 
   agent:
     container_name: caddy-proxy-manager-agent
-    image: ghcr.io/caddyproxymanager/agent:4.0.0-rc.11
+    image: ghcr.io/caddyproxymanager/agent:4.0.0-rc.13
     # It allows stopping Caddy 40s on exit; Docker's default 10s would kill it part-way.
     stop_grace_period: 1m
     build:
@@ -421,22 +421,41 @@ services:
       # Egress, for a controller on another host.
       - caddy-network
 
+  postgres-upgrade:
+    # Runs before every start of postgres and exits: pg_upgrade from an 18 cluster on the volume,
+    # or nothing. The old cluster stays in 18/docker until removed; the upgrade log says how.
+    container_name: caddy-proxy-manager-postgres-upgrade
+    image: ghcr.io/caddyproxymanager/postgres-upgrade:4.0.0-rc.13
+    build:
+      context: .
+      dockerfile: docker/postgres-upgrade/Dockerfile
+    restart: "no"
+    environment:
+      # The role it connects to the old cluster as; it must match postgres's.
+      POSTGRES_USER: ${POSTGRES_USER:-cpm}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    network_mode: none
+
   # No profile, so the default stack has a database without setting a variable. Unpublished on
   # purpose: publishing 5432 is how a database ends up on the internet.
   postgres:
     container_name: caddy-proxy-manager-postgres
-    image: postgres:18-alpine@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-cpm}
       POSTGRES_USER: ${POSTGRES_USER:-cpm}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ERROR - POSTGRES_PASSWORD is required}
-    # The parent directory, as 18+ expects (the cluster is in 18/docker). A 17 cluster at the root
-    # refuses to start; see "Upgrading from PostgreSQL 17" in the README.
+    # The parent directory, as 18+ expects (the cluster is in 19/docker). 19 refuses to start
+    # beside an 18 cluster, which postgres-upgrade moves first.
     volumes:
       - postgres-data:/var/lib/postgresql
     networks:
       - database
+    depends_on:
+      postgres-upgrade:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cpm} -d ${POSTGRES_DB:-cpm}"]
       interval: 10s
@@ -448,7 +467,7 @@ services:
   # COMPOSE_PROFILES is needed only with no agent.
   clickhouse:
     container_name: caddy-proxy-manager-clickhouse
-    image: clickhouse/clickhouse-server:26.10.3.7-alpine@sha256:1b09f476eb1109522cfc0e8e4ddf6a4305263e7cdd310f7bd1d3fd29dfcb8b33
+    image: clickhouse/clickhouse-server:26.11.6.4-alpine@sha256:09deaa801cb1e7e88cda89c0cfcda3d53e7867ede70d91649f114aaa1d9dfc06
     profiles: [clickhouse]
     restart: unless-stopped
     environment:
