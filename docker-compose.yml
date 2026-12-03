@@ -1,7 +1,7 @@
 services:
   web:
     container_name: caddy-proxy-manager-web
-    image: ghcr.io/caddyproxymanager/web:4.0.0-rc.11
+    image: ghcr.io/caddyproxymanager/web:4.0.0-rc.13
     build:
       context: .
       dockerfile: docker/web/Dockerfile
@@ -234,7 +234,7 @@ services:
   caddy:
     container_name: caddy-proxy-manager-caddy
     # An image you build yourself, with the agent's CADDY_BUILD_MODE=external. See the README.
-    image: ${CADDY_IMAGE:-ghcr.io/caddyproxymanager/caddy:4.0.0-rc.11}
+    image: ${CADDY_IMAGE:-ghcr.io/caddyproxymanager/caddy:4.0.0-rc.13}
     build:
       context: .
       dockerfile: docker/caddy/Dockerfile
@@ -296,7 +296,7 @@ services:
   # validating input. See SECURITY.md.
   docker-socket-proxy:
     container_name: caddy-proxy-manager-docker-proxy
-    image: wollomatic/socket-proxy:1.13.2@sha256:ff95d6ff6c27853005ef85eb8f4ab5923dc3d2f1e055f98fb6aeeaceec3fe848
+    image: wollomatic/socket-proxy:1.14.0@sha256:fead157c4de4092461267092be49c993c2e6dd296a54c89ed04b8c870016b045
     restart: unless-stopped
     # Root, since the socket's group differs between hosts: one static binary, no shell, nothing
     # writable, no capability. `user: "65534:<docker group id>"` in an override drops it.
@@ -337,7 +337,7 @@ services:
 
   agent:
     container_name: caddy-proxy-manager-agent
-    image: ghcr.io/caddyproxymanager/agent:4.0.0-rc.11
+    image: ghcr.io/caddyproxymanager/agent:4.0.0-rc.13
     # It allows stopping Caddy 40s on exit; Docker's default 10s would kill it part-way.
     stop_grace_period: 1m
     build:
@@ -418,11 +418,9 @@ services:
       # Egress, for a controller on another host.
       - caddy-network
 
-  # No profile, so the default stack has a database without setting a variable. Unpublished on
-  # purpose: publishing 5432 is how a database ends up on the internet.
   clickhouse:
     container_name: caddy-proxy-manager-clickhouse
-    image: clickhouse/clickhouse-server:26.10.3.7-alpine@sha256:1b09f476eb1109522cfc0e8e4ddf6a4305263e7cdd310f7bd1d3fd29dfcb8b33
+    image: clickhouse/clickhouse-server:26.11.6.4-alpine@sha256:09deaa801cb1e7e88cda89c0cfcda3d53e7867ede70d91649f114aaa1d9dfc06
     profiles: [clickhouse]
     restart: unless-stopped
     environment:
