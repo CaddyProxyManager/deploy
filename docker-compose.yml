@@ -1,7 +1,7 @@
 services:
   web:
     container_name: caddy-proxy-manager-web
-    image: ghcr.io/caddyproxymanager/web:4.0.0-rc.13
+    image: ghcr.io/caddyproxymanager/web:4.0.0-rc.14
     build:
       context: .
       dockerfile: docker/web/Dockerfile
@@ -237,7 +237,7 @@ services:
   caddy:
     container_name: caddy-proxy-manager-caddy
     # An image you build yourself, with the agent's CADDY_BUILD_MODE=external. See the README.
-    image: ${CADDY_IMAGE:-ghcr.io/caddyproxymanager/caddy:4.0.0-rc.13}
+    image: ${CADDY_IMAGE:-ghcr.io/caddyproxymanager/caddy:4.0.0-rc.14}
     build:
       context: .
       dockerfile: docker/caddy/Dockerfile
@@ -340,7 +340,7 @@ services:
 
   agent:
     container_name: caddy-proxy-manager-agent
-    image: ghcr.io/caddyproxymanager/agent:4.0.0-rc.13
+    image: ghcr.io/caddyproxymanager/agent:4.0.0-rc.14
     # It allows stopping Caddy 40s on exit; Docker's default 10s would kill it part-way.
     stop_grace_period: 1m
     build:
@@ -425,7 +425,7 @@ services:
     # Runs before every start of postgres and exits: pg_upgrade from an 18 cluster on the volume,
     # or nothing. The old cluster stays in 18/docker until removed; the upgrade log says how.
     container_name: caddy-proxy-manager-postgres-upgrade
-    image: ghcr.io/caddyproxymanager/postgres-upgrade:4.0.0-rc.13
+    image: ghcr.io/caddyproxymanager/postgres-upgrade:4.0.0-rc.14
     build:
       context: .
       dockerfile: docker/postgres-upgrade/Dockerfile
